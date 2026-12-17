@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Nie teraz, mamo! Ucieczka Martyny</title>
+<meta name="claude:search" content="Gra zręcznościowa po polsku. Martyna wskakuje do bolidu i ucieka przed mamą, omijając wózki dziecięce i zbierając puchary. Kreskówkowy styl, sterowanie palcem lub strzałkami.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+html,body{height:100%;margin:0;background:#1d2b4f}
+body{display:flex;align-items:center;justify-content:center}
+canvas{max-width:100%;max-height:100%;aspect-ratio:9/16;height:100%;object-fit:contain;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="c" width="360" height="640" tabindex="0" aria-label="Gra: ucieczka Martyny. Spacja zaczyna, strzałki skręcają."></canvas>
+<script>
+const g=document.getElementById('c').getContext('2d'),cv=g.canvas;
+const Q=['Kiedy wnuki?','Zegar tyka!','Sąsiadka ma już troje!','Chociaż jedno!','Kupiłam śpioszki!','Ja w twoim wieku…','F1 cię nie przytuli!','Ciocia też pyta!'];
+let mode='start',t=0,x=180,tx=180,items=[],lives,score,dist,spawn,hurt,q=0,best=0;
+try{best=+localStorage.getItem('best')||0}catch(e){}
+function box(a,b,w,h,c,r=8){g.fillStyle=c;g.beginPath();g.roundRect(a,b,w,h,r);g.fill()}
+function dot(a,b,r,c){g.fillStyle=c;g.beginPath();g.arc(a,b,r,0,7);g.fill()}
+function txt(s,a,b,n=18,c='#fff'){g.fillStyle=c;g.font='900 '+n+'px system-ui,sans-serif';g.textAlign='center';g.fillText(s,a,b)}
+function bubble(s,a,b){g.font='900 16px system-ui';const w=g.measureText(s).width+24;a=Math.max(w/2+6,Math.min(354-w/2,a));box(a-w/2,b-23,w,34,'#fff',17);txt(s,a,b,16,'#151515')}
+function head(a,b,hair){dot(a,b-3,20,hair);dot(a,b+3,16,'#f2c29b');dot(a-6,b+1,2.5,'#222');dot(a+6,b+1,2.5,'#222');g.strokeStyle='#7a3328';g.lineWidth=2;g.beginPath();g.arc(a,b+7,6,.3,2.8);g.stroke()}
+function person(a,b,hair,shirt){box(a-13,b+40,10,28,'#26334d');box(a+3,b+40,10,28,'#26334d');box(a-18,b+14,36,34,shirt,12);head(a,b,hair)}
+function car(a,b){for(const s of[-1,1]){box(a+s*26-7,b-28,14,24,'#151515',4);box(a+s*26-8,b+18,16,28,'#151515',4)}
+box(a-28,b-44,56,10,'#f6c343',3);box(a-10,b-42,20,60,'#2446b8');box(a-21,b,42,44,'#2446b8',14);box(a-27,b+42,54,11,'#d9534f',3);head(a,b+10,'#3b2418')}
+function start(){mode='intro';t=0;x=tx=180;items=[];lives=3;score=0;dist=0;spawn=1;hurt=0;pt=0;egg=4+Math.random()*10}
+let pt=0,egg=9,ac,mute=false,note=0,next=0;
+const N=[330,392,494,392,440,523,659,523,349,440,523,440,294,370,440,587];
+function wake(){try{ac=ac||new AudioContext();ac.resume()}catch(e){}}
+function beep(f,at,len,type,vol){const o=ac.createOscillator(),v=ac.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(vol,at);v.gain.exponentialRampToValueAtTime(.001,at+len);o.connect(v).connect(ac.destination);o.start(at);o.stop(at+len)}
+function music(){if(!ac||mute||ac.state!='running')return;if(next<ac.currentTime)next=ac.currentTime;if(mode=='over'){if(next<ac.currentTime+.15){const S=[392,370,349,330],M=[220,262,330,262,175,220,262,220],w=note<4,len=w?(note==3?1.4:.4):.6;beep(w?S[note]/2:M[(note-4)%8],next,len,w?'sawtooth':'triangle',w?.09:.08);note++;next+=len}return}while(next<ac.currentTime+.15){beep(N[note%16],next,.14,'square',.04);if(note%2==0)beep(N[(note/4|0)*4%16]/4,next,.28,'triangle',.12);note++;next+=mode=='play'?.15:.22}}
+function road(o){box(0,0,360,640,'#4a9b57',0);box(40,0,280,640,'#555b66',0);for(let y=-60+o%60;y<640;y+=60){box(132,y,4,30,'#fff',0);box(224,y,4,30,'#fff',0);box(32,y,8,30,'#d9534f',0);box(320,y,8,30,'#d9534f',0)}}
+function intro(){box(0,0,360,640,'#f6e3c5',0);box(0,450,360,190,'#555b66',0);
+const jump=Math.min(1,Math.max(0,(t-2)/1.2)),drive=Math.max(0,t-3.8);
+const cx=250+drive*drive*220;
+g.save();g.translate(cx,440);g.rotate(Math.PI/2);car(0,0);g.restore();
+if(jump<1)person(100+150*jump,385-Math.sin(jump*3.14)*130+jump*20,'#3b2418','#f08a24');
+person(45+Math.max(0,t-3)*40,378,'#c4c6cc','#7a5ba6');
+if(t<2)bubble('Martynko, kiedy wnuki?',130,340);else if(t<3.8)bubble('Nie teraz, mamo!',220,230);else bubble('Wracaj tu!',110,340);
+txt('Dotknij, żeby pominąć',180,610,14)}
+function play(d){const sp=(220+Math.min(230,dist*1.5/12))/1.5;dist+=sp*d;score+=d*10;hurt=Math.max(0,hurt-d);
+x+=Math.max(-420*d,Math.min(420*d,tx-x));
+if((spawn-=d)<0){spawn=1.5*Math.max(.45,1-dist*1.5/20000);items.push({x:[86,180,274][Math.random()*3|0],y:-40,k:Math.random()<.3?'cup':Math.random()<.5?'pram':'bottle'})}
+road(dist);
+for(const i of items){i.y+=sp*d;const a=i.x,b=i.y;
+if(i.k=='cup'){box(a-13,b-16,26,22,'#f6c343',10);box(a-4,b+4,8,12,'#f6c343',0);box(a-12,b+14,24,6,'#f6c343',2)}
+else if(i.k=='pram'){box(a-22,b-12,44,24,'#e86f9b',14);box(a-22,b-24,24,18,'#b84a73',10);dot(a-14,b+18,7,'#151515');dot(a+14,b+18,7,'#151515')}
+else{box(a-11,b-10,22,34,'#fff');box(a-12,b-17,24,8,'#3fb0c9',3);box(a-5,b-27,10,11,'#f2c29b',5);box(a-11,b+4,22,8,'#bfe6ef',0)}
+if(!i.done&&Math.abs(a-x)<42&&Math.abs(b-470)<52){if(i.k=='cup'){i.done=1;score+=50}else if(!hurt){i.done=1;lives--;hurt=1.2;try{navigator.vibrate(150)}catch(e){}}}}
+items=items.filter(i=>!i.done&&i.y<680);
+if(!hurt||hurt*10%2<1)car(x,470);
+const my=600-(3-lives)*24;person(180+(x-180)*.6+Math.sin(t*8)*5,my,'#c4c6cc','#7a5ba6');
+if(t%3<2){q=(t/3|0)%Q.length;bubble(Q[q],x<180?260:100,my-30)}
+pt+=d;if(pt>egg&&pt<egg+5){box(238,72,116,54,'#fff',14);txt('Mama: zgódź się',296,95,12,'#151515');txt('na Krystiana!',296,113,12,'#151515');person(326,160,'#c98b3c','#2a9d8f');for(const [a,b] of [[300,182],[308,174],[310,188]])dot(a,b,5,'#d9534f')}
+txt('Puchary i metry: '+(score|0),180,30,18);txt('Cierpliwość: '+'♥'.repeat(Math.max(0,lives)),180,55,16);
+if(lives<=0){mode='over';t=0;note=0;next=0;if(score>best){best=score|0;try{localStorage.setItem('best',best)}catch(e){}}}}
+let last=0;
+function loop(n){const d=Math.min(.05,(n-last)/1000);last=n;t+=d;music();
+if(mode=='start'){road(n/10);box(20,150,320,300,'#1d2b4f',24);txt('Nie teraz, mamo!',180,205,30,'#f6c343');txt('Ucieczka Martyny',180,238,18);car(180,315);txt('Omijaj wózki i butelki,',180,400,16);txt('łap puchary. Dotknij, by zacząć!',180,424,16)}
+else if(mode=='intro'){intro();if(t>5){mode='play';t=0}}
+else if(mode=='play')play(d);
+else{box(0,0,360,640,'#f6e3c5',0);txt('Mama cię dogoniła!',180,150,28,'#151515');person(130,270,'#c4c6cc','#7a5ba6');person(230,270,'#3b2418','#f08a24');bubble('To kiedy te wnuki?',130,230);txt('Wynik: '+(score|0),180,420,26,'#151515');txt('Rekord: '+best,180,452,18,'#151515');if(t>1)txt('Dotknij, by uciec jeszcze raz',180,530,18,'#2446b8')}
+requestAnimationFrame(loop)}
+function tap(){wake();if(mode=='start'||(mode=='over'&&t>1))start();else if(mode=='intro'&&t>.5){mode='play';t=0}}
+function aim(e){const r=cv.getBoundingClientRect(),w=Math.min(r.width,r.height*9/16);tx=Math.max(70,Math.min(290,(e.clientX-r.left-(r.width-w)/2)*360/w))}
+cv.onpointerdown=e=>{aim(e);tap()};
+cv.onpointerup=wake;
+const mb=document.createElement('button');mb.textContent='Muzyka: wł.';mb.style.cssText='position:fixed;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));padding:10px 14px;border:0;border-radius:20px;background:#fff;color:#151515;font:700 14px system-ui';mb.onclick=()=>{mute=!mute;mb.textContent='Muzyka: '+(mute?'wył.':'wł.');wake()};document.body.append(mb);
+cv.onpointermove=e=>{if(e.buttons||e.pointerType=='touch')aim(e)};
+onkeydown=e=>{if(e.key==' '||e.key=='Enter'){e.preventDefault();tap()}if(e.key=='ArrowLeft')tx=Math.max(86,tx-94);if(e.key=='ArrowRight')tx=Math.min(274,tx+94)};
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
